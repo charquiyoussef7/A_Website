@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning Maintenance Préventive</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+
+        .container {
+            max-width: 100%;
+            overflow-x: auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            background-color: #004d99;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+            margin: -20px -20px 20px -20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        
+        td[contenteditable="true"] {
+            cursor: pointer;
+            background-color: #f0f8ff;
+        }
+
+        thead {
+            background-color: #004d99;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        thead th:first-child,
+        thead th:nth-child(2),
+        tbody td:first-child,
+        tbody td:nth-child(2) {
+            position: sticky;
+            left: 0;
+            background-color: #004d99;
+            color: white;
+            z-index: 2;
+        }
+
+        tbody tr:nth-child(odd) {
+            background-color: #e6f0ff;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+        }
+
+        .status-P {
+            background-color: #6c757d; /* Gris pour "Planifié" */
+            color: white;
+            cursor: pointer;
+        }
+        
+        .status-P-non-realise {
+            background-color: #dc3545; /* Rouge pour "Non Réalisé" */
+            color: white;
+            cursor: pointer;
+        }
+
+        .status-R-vert {
+            background-color: #28a745; /* Vert pour "Réalisé" */
+            color: white;
+            cursor: pointer;
+        }
+
+        .status-R-jaune {
+            background-color: #ffc107; /* Jaune pour "Réalisé sous réserve interne" */
+            color: #333;
+            cursor: pointer;
+        }
+        
+        .status-R-orange {
+            background-color: #fd7e14; /* Orange pour "Réalisé sous réserve externe" */
+            color: white;
+            cursor: pointer;
+        }
+
+        .status-C {
+            background-color: #dc3545; /* Rouge pour "Critique" */
+            color: white;
+            cursor: pointer;
+        }
+
+        .filters, .add-tool-form, .add-plan-form, .remove-plan-form {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filters label, .filters select, .filters input,
+        .add-tool-form label, .add-tool-form select, .add-tool-form input,
+        .add-plan-form label, .add-plan-form select, .add-plan-form input,
+        .remove-plan-form label, .remove-plan-form select, .remove-plan-form input {
+            font-size: 14px;
+        }
+        
+        .filters input[type="text"], .filters select,
+        .add-tool-form input[type="text"], .add-tool-form select,
+        .add-plan-form select, .add-plan-form input,
+        .remove-plan-form select, .remove-plan-form input {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        
+        button {
+            padding: 8px 15px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        button.add-plan-button {
+            background-color: #28a745;
+        }
+
+        button.add-tool-button {
+            background-color: #17a2b8;
+        }
+        
+        button.remove-plan-button {
+            background-color: #dc3545;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>PLANNING MAINTENANCE PREVENTIVE OUTIL 2025</h1>
+        
+        <div class="filters">
+            <label for="filterZap">Filtrer par ZAP :</label>
+            <select id="filterZap">
+                <option value="all">Tous</option>
+                <option value="PRP">PRP</option>
+                <option value="RMAG">RMAG</option>
+                <option value="EZ1">EZ1</option>
+                <option value="SR">SR</option>
+            </select>
+
+            <label for="filterTool">Filtrer par Outil :</label>
+            <input type="text" id="filterTool" placeholder="Nom d'outil">
+            
+            <label for="filterSemetre">Filtrer par semestre :</label>
+            <select id="filterSemetre">
+                <option value="all">Tous</option>
+                <option value="S1">Semestre 1 (Jan-Juin)</option>
+                <option value="S2">Semestre 2 (Juil-Déc)</option>
+            </select>
+            
+            <label for="filterDate">Filtrer par date :</label>
+            <input type="date" id="filterDate">
+            <button onclick="resetFilters()">Réinitialiser</button>
+        </div>
+        
+        <div class="add-tool-form">
+            <label for="newToolName">Ajouter un outil :</label>
+            <input type="text" id="newToolName" placeholder="Nom de l'outil" required>
+            <label for="newToolZap">ZAP :</label>
+            <select id="newToolZap" required>
+                <option value="">Sélectionnez une ZAP</option>
+                <option value="PRP">PRP</option>
+                <option value="RMAG">RMAG</option>
+                <option value="EZ1">EZ1</option>
+                <option value="SR">SR</option>
+            </select>
+            <button onclick="addTool()" class="add-tool-button">Ajouter l'outil</button>
+        </div>
+
+        <div class="add-plan-form">
+            <label for="planToolName">Planifier pour l'outil :</label>
+            <select id="planToolName">
+                <option value="">Sélectionnez un outil</option>
+            </select>
+            <label for="planWeek">Semaine :</label>
+            <input type="number" id="planWeek" min="1" max="52" placeholder="N° de semaine" required>
+            <button onclick="planTask()" class="add-plan-button">Planifier (P)</button>
+        </div>
+
+        <div class="remove-plan-form">
+            <label for="removeToolName">Supprimer une planification :</label>
+            <select id="removeToolName">
+                <option value="">Sélectionnez un outil</option>
+            </select>
+            <label for="removeWeek">Semaine :</label>
+            <input type="number" id="removeWeek" min="1" max="52" placeholder="N° de semaine" required>
+            <button onclick="removePlan()" class="remove-plan-button">Supprimer</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th rowspan="2">Outil</th>
+                    <th rowspan="2">ZAP</th>
+                    <th colspan="4">Janvier</th>
+                    <th colspan="4">Février</th>
+                    <th colspan="4">Mars</th>
+                    <th colspan="4">Avril</th>
+                    <th colspan="4">Mai</th>
+                    <th colspan="4">Juin</th>
+                    <th colspan="4">Juillet</th>
+                    <th colspan="4">Août</th>
+                    <th colspan="4">Septembre</th>
+                    <th colspan="4">Octobre</th>
+                    <th colspan="4">Novembre</th>
+                    <th colspan="4">Décembre</th>
+                </tr>
+                <tr>
+                    <th>S1</th><th>S2</th><th>S3</th><th>S4</th>
+                    <th>S5</th><th>S6</th><th>S7</th><th>S8</th>
+                    <th>S9</th><th>S10</th><th>S11</th><th>S12</th>
+                    <th>S13</th><th>S14</th><th>S15</th><th>S16</th>
+                    <th>S17</th><th>S18</th><th>S19</th><th>S20</th>
+                    <th>S21</th><th>S22</th><th>S23</th><th>S24</th>
+                    <th>S25</th><th>S26</th><th>S27</th><th>S28</th>
+                    <th>S29</th><th>S30</th><th>S31</th><th>S32</th>
+                    <th>S33</th><th>S34</th><th>S35</th><th>S36</th>
+                    <th>S37</th><th>S38</th><th>S39</th><th>S40</th>
+                    <th>S41</th><th>S42</th><th>S43</th><th>S44</th>
+                    <th>S45</th><th>S46</th><th>S47</th><th>S48</th>
+                </tr>
+            </thead>
+            <tbody id="planningTableBody">
+                <tr>
+                    <td contenteditable="true" data-editable="tool">MS0001</td>
+                    <td contenteditable="true" data-editable="zap">PRP</td>
+                    <td></td><td></td><td class="status-P" data-status="P">P</td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td class="status-R-jaune" data-status="R-jaune">R</td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td class="status-P" data-status="P">P</td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td><td class="status-R-vert" data-status="R-vert">R</td></td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td class="status-C" data-status="C">C</td><td></td>
+                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td class="status-P-non-realise" data-status="P-non-realise">P</td><td></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #6c757d;"></div>
+                <span>Planifié (P)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #dc3545;"></div>
+                <span>Non Réalisé (P) ou Critique (C)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #28a745;"></div>
+                <span>Réalisé (R)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #ffc107;"></div>
+                <span>Réalisé sous réserve interne (R)</span>
+            </div>
+             <div class="legend-item">
+                <div class="legend-color" style="background-color: #fd7e14;"></div>
+                <span>Réalisé sous réserve externe (R)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tableBody = document.getElementById('planningTableBody');
+            const filterZapSelect = document.getElementById('filterZap');
+            const filterToolInput = document.getElementById('filterTool');
+            const filterSemetreSelect = document.getElementById('filterSemetre');
+            const filterDateInput = document.getElementById('filterDate');
+            const planToolNameSelect = document.getElementById('planToolName');
+            const removeToolNameSelect = document.getElementById('removeToolName');
+            
+            // Initialisation de la liste des outils pour la planification et la suppression
+            function updateToolLists() {
+                const existingTools = new Set();
+                const rows = tableBody.getElementsByTagName('tr');
+                planToolNameSelect.innerHTML = '<option value="">Sélectionnez un outil</option>';
+                removeToolNameSelect.innerHTML = '<option value="">Sélectionnez un outil</option>';
+                for (const row of rows) {
+                    const toolName = row.cells[0].textContent;
+                    if (!existingTools.has(toolName)) {
+                        const optionPlan = document.createElement('option');
+                        optionPlan.value = toolName;
+                        optionPlan.textContent = toolName;
+                        planToolNameSelect.appendChild(optionPlan);
+
+                        const optionRemove = document.createElement('option');
+                        optionRemove.value = toolName;
+                        optionRemove.textContent = toolName;
+                        removeToolNameSelect.appendChild(optionRemove);
+                        
+                        existingTools.add(toolName);
+                    }
+                }
+            }
+
+            // Logique pour le changement de statut
+            tableBody.addEventListener('click', (event) => {
+                const cell = event.target;
+                if (cell.tagName === 'TD' && cell.dataset.status) {
+                    const currentStatus = cell.dataset.status;
+                    let newStatus, newClass, newText;
+
+                    if (currentStatus === 'P') {
+                        newStatus = 'R-vert';
+                        newClass = 'status-R-vert';
+                        newText = 'R';
+                    } else if (currentStatus === 'R-vert') {
+                        newStatus = 'R-jaune';
+                        newClass = 'status-R-jaune';
+                        newText = 'R';
+                    } else if (currentStatus === 'R-jaune') {
+                        newStatus = 'R-orange';
+                        newClass = 'status-R-orange';
+                        newText = 'R';
+                    } else if (currentStatus === 'R-orange') {
+                        newStatus = 'C';
+                        newClass = 'status-C';
+                        newText = 'C';
+                    } else if (currentStatus === 'C') {
+                        newStatus = 'P';
+                        newClass = 'status-P';
+                        newText = 'P';
+                    } else if (currentStatus === 'P-non-realise') {
+                        newStatus = 'R-vert';
+                        newClass = 'status-R-vert';
+                        newText = 'R';
+                    } else {
+                        newStatus = 'P';
+                        newClass = 'status-P';
+                        newText = 'P';
+                    }
+                    
+                    cell.textContent = newText;
+                    cell.dataset.status = newStatus;
+                    cell.className = newClass;
+                }
+            });
+
+            // Fonction de filtrage du tableau
+            function filterTable() {
+                const zapValue = filterZapSelect.value.toLowerCase();
+                const toolValue = filterToolInput.value.toLowerCase();
+                const semestreValue = filterSemetreSelect.value;
+                const dateValue = filterDateInput.value;
+                const weekFromDate = dateValue ? getWeekNumber(new Date(dateValue)) : null;
+
+                const rows = tableBody.getElementsByTagName('tr');
+                for (const row of rows) {
+                    const zapCell = row.cells[1];
+                    const toolCell = row.cells[0];
+                    let rowVisible = true;
+
+                    // Filtrer par ZAP et Outil
+                    if (zapValue !== 'all' && zapCell.textContent.toLowerCase() !== zapValue) {
+                        rowVisible = false;
+                    }
+                    if (toolValue && !toolCell.textContent.toLowerCase().includes(toolValue)) {
+                        rowVisible = false;
+                    }
+
+                    // Filtrer par semestre
+                    if (semestreValue !== 'all') {
+                        const startIndex = (semestreValue === 'S1') ? 2 : 26;
+                        const endIndex = (semestreValue === 'S1') ? 25 : 50; 
+                        let semesterDataFound = false;
+                        
+                        const cells = row.getElementsByTagName('td');
+                        for (let i = startIndex; i <= endIndex; i++) {
+                            if (cells[i] && cells[i].textContent.trim() !== '') {
+                                semesterDataFound = true;
+                                break;
+                            }
+                        }
+                        if (!semesterDataFound) {
+                            rowVisible = false;
+                        }
+                    }
+
+                    // Filtrer par date (semaine)
+                    if (weekFromDate) {
+                        const cells = row.getElementsByTagName('td');
+                        const targetCellIndex = weekFromDate + 1;
+                        if (targetCellIndex >= 2 && targetCellIndex < cells.length) {
+                            const targetCell = cells[targetCellIndex];
+                            if (!targetCell || targetCell.textContent.trim() === '') {
+                                rowVisible = false;
+                            }
+                        } else {
+                             rowVisible = false;
+                        }
+                    }
+
+                    row.style.display = rowVisible ? '' : 'none';
+                }
+            }
+
+            // Écouteurs d'événements pour les filtres
+            filterZapSelect.addEventListener('change', filterTable);
+            filterToolInput.addEventListener('input', filterTable);
+            filterSemetreSelect.addEventListener('change', filterTable);
+            filterDateInput.addEventListener('change', filterTable);
+            
+            // Fonction pour réinitialiser les filtres
+            window.resetFilters = function() {
+                filterZapSelect.value = 'all';
+                filterToolInput.value = '';
+                filterSemetreSelect.value = 'all';
+                filterDateInput.value = '';
+                filterTable();
+            };
+
+            // Fonction pour ajouter un nouvel outil au tableau
+            window.addTool = function() {
+                const newToolName = document.getElementById('newToolName').value;
+                const newToolZap = document.getElementById('newToolZap').value;
+
+                if (newToolName && newToolZap) {
+                    const newRow = tableBody.insertRow();
+                    newRow.innerHTML = `
+                        <td contenteditable="true" data-editable="tool">${newToolName.toUpperCase()}</td>
+                        <td contenteditable="true" data-editable="zap">${newToolZap}</td>
+                        ${'<td></td>'.repeat(48)}
+                    `;
+                    document.getElementById('newToolName').value = '';
+                    document.getElementById('newToolZap').value = '';
+                    updateToolLists();
+                    filterTable();
+                } else {
+                    alert('Veuillez entrer le nom de l\'outil et la ZAP.');
+                }
+            };
+
+            // Fonction pour planifier une tâche
+            window.planTask = function() {
+                const toolName = planToolNameSelect.value;
+                const weekNumber = document.getElementById('planWeek').value;
+
+                if (toolName && weekNumber && weekNumber >= 1 && weekNumber <= 52) {
+                    const rows = tableBody.getElementsByTagName('tr');
+                    for (const row of rows) {
+                        if (row.cells[0].textContent === toolName) {
+                            const targetCell = row.cells[parseInt(weekNumber) + 1];
+                            targetCell.textContent = 'P';
+                            targetCell.className = 'status-P';
+                            targetCell.dataset.status = 'P';
+                            break;
+                        }
+                    }
+                    document.getElementById('planWeek').value = '';
+                    filterTable();
+                } else {
+                    alert('Veuillez sélectionner un outil et entrer un numéro de semaine valide (1-52).');
+                }
+            };
+
+            // Fonction pour supprimer une planification
+            window.removePlan = function() {
+                const toolName = removeToolNameSelect.value;
+                const weekNumber = document.getElementById('removeWeek').value;
+
+                if (toolName && weekNumber && weekNumber >= 1 && weekNumber <= 52) {
+                    const rows = tableBody.getElementsByTagName('tr');
+                    for (const row of rows) {
+                        if (row.cells[0].textContent === toolName) {
+                            const targetCell = row.cells[parseInt(weekNumber) + 1];
+                            targetCell.textContent = '';
+                            targetCell.className = '';
+                            targetCell.removeAttribute('data-status');
+                            break;
+                        }
+                    }
+                    document.getElementById('removeWeek').value = '';
+                    filterTable();
+                } else {
+                    alert('Veuillez sélectionner un outil et entrer un numéro de semaine valide (1-52).');
+                }
+            };
+            
+            // Rendre les cellules d'Outil et de ZAP éditables
+            tableBody.addEventListener('dblclick', (event) => {
+                const cell = event.target;
+                if (cell.tagName === 'TD' && (cell.dataset.editable === 'tool' || cell.dataset.editable === 'zap')) {
+                    cell.contentEditable = "true";
+                    cell.focus();
+                }
+            });
+
+            tableBody.addEventListener('blur', (event) => {
+                const cell = event.target;
+                if (cell.tagName === 'TD' && (cell.dataset.editable === 'tool' || cell.dataset.editable === 'zap')) {
+                    cell.contentEditable = "false";
+                    if (cell.dataset.editable === 'tool') {
+                        updateToolLists();
+                    }
+                }
+            }, true);
+            
+            // Fonction utilitaire pour obtenir le numéro de la semaine (ISO)
+            function getWeekNumber(d) {
+                d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+                d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+                const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+                return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            }
+            
+            updateToolLists();
+        });
+    </script>
+</body>
+</html>

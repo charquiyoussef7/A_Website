@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des Données - CHARQUI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Styles de base */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        h2 {
+            text-align: center;
+            color: #007bff;
+            flex-grow: 1;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"],
+        input[type="password"],
+        input[type="date"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .auth-container input[type="text"],
+        .auth-container input[type="password"] {
+            border: 2px solid #007bff;
+        }
+        .auth-container {
+            max-width: 400px;
+            margin: auto;
+            background-color: #f0f0f0;
+            padding: 30px;
+            border: 1px solid #ddd;
+        }
+        textarea {
+            resize: vertical;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+        }
+        .btn-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        .btn-warning:hover {
+            background-color: #e0a800;
+        }
+        .table-container {
+            margin-top: 40px;
+        }
+        #searchFilter {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #28a745;
+            color: white;
+        }
+        td {
+            color: #555;
+            background-color: #fffacd;
+        }
+        tbody tr:nth-child(even) td {
+            background-color: #fff1c7;
+        }
+        tbody tr:hover {
+            background-color: #e9ecef;
+        }
+        .hidden {
+            display: none;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .action-buttons .btn {
+            width: auto;
+            padding: 5px 10px;
+        }
+        .top-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .top-nav .btn {
+            flex: 1;
+        }
+        .site-info {
+            text-align: center;
+            margin: 0 auto 20px;
+            color: #004d99;
+            font-weight: bold;
+            display: block;
+        }
+        .site-info #current-datetime {
+            font-size: 0.9em;
+            color: #666;
+            font-weight: normal;
+        }
+        
+        .maintenance-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        .maintenance-part {
+            padding: 20px;
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .user-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-weight: bold;
+            color: #004d99;
+        }
+        .downtime-alert {
+            background-color: #dc3545 !important;
+            color: white !important;
+        }
+        .chat-container {
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 400px;
+            overflow-y: scroll;
+            margin-bottom: 10px;
+            background-color: #fff;
+        }
+        .chat-message {
+            margin-bottom: 10px;
+        }
+        .message-user {
+            font-weight: bold;
+            color: #007bff;
+        }
+        .message-text {
+            color: #333;
+        }
+
+        /* Styles et animations du logo Yaskawa */
+        .yaskawa-logo-container {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 10px;
+            position: relative;
+        }
+        .yaskawa-logo-arm {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform-origin: 50% 100%;
+            animation: move-logo-arm 4s infinite ease-in-out;
+        }
+        .yaskawa-logo-segment {
+            background-color: #004d99;
+            border: 1px solid #00264d;
+            border-radius: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+        .yaskawa-logo-segment-1 {
+            width: 15px;
+            height: 50px;
+            transform-origin: bottom;
+        }
+        .yaskawa-logo-segment-2 {
+            width: 12px;
+            height: 40px;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            transform-origin: 50% 100%;
+            animation: move-logo-joint-1 4s infinite ease-in-out;
+        }
+        .yaskawa-logo-base {
+            width: 40px;
+            height: 10px;
+            background-color: #1a1a1a;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+        
+        @keyframes move-logo-arm {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(10deg); }
+        }
+        @keyframes move-logo-joint-1 {
+            0%, 100% { transform: rotate(20deg); }
+            50% { transform: rotate(-40deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="site-info header" id="common-header">
+    <div class="yaskawa-logo-container">
+        <div class="yaskawa-logo-base"></div>
+        <div class="yaskawa-logo-arm">
+            <div class="yaskawa-logo-segment yaskawa-logo-segment-1">
+                <div class="yaskawa-logo-segment yaskawa-logo-segment-2"></div>
+            </div>
+        </div>
+    </div>
+    <div>CHARQUI</div>
+    <div id="current-datetime"></div>
+</div>
+
+<div id="login-page" class="container auth-container">
+    <h2>Connexion</h2>
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="username">Utilisateur :</label>
+            <input type="text" id="username" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Mot de passe :</label>
+            <input type="password" id="password" required>
+        </div>
+        <button type="submit" class="btn">Se connecter</button>
+        <p id="loginError" style="color: red; text-align: center; margin-top: 10px;"></p>
+    </form>
+</div>
+
+<div id="suivi-page" class="container hidden" style="position: relative;">
+    <div class="user-display" id="loggedInUser"></div>
+    <h2 style="text-align: center;">Enregistrement de Suivi</h2>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part" style="text-align: center;">
+            <div class="top-nav">
+                <button id="settingsBtn" class="btn btn-secondary">Paramètres</button>
+                <button id="addToolsBtn" class="btn btn-secondary">Ajouter les outils</button>
+                <button id="userBtn" class="btn btn-secondary">Ajouter utilisateur</button>
+                <button id="addInfoBtn" class="btn btn-secondary">Ajouter information</button>
+                <button id="consigneBtn" class="btn btn-secondary">Consigne</button>
+
+
+
+
+
+    <a href="file:///C:/Users/Mi/Desktop/Planning/Plannig.html" class="btn btn-secondary">Planning</a>
+  
+
+
+
+
+                <button id="logoutBtn" class="btn btn-secondary">Déconnexion</button>
+            </div>
+        </div>
+
+        <div class="maintenance-part">
+            <h3>Saisir les Données</h3>
+            <form id="suiviForm">
+                <div class="form-group">
+                    <label for="numeroClassement">Numéro de classement :</label>
+                    <input type="text" id="numeroClassement" name="numeroClassement" required>
+                </div>
+                <div class="form-group">
+                    <label for="date">Date :</label>
+                    <input type="date" id="date" name="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="zap">ZAP :</label>
+                    <select id="zap" name="zap" required>
+                        <option value="">Sélectionnez une ZAP</option>
+                        <option value="SR">SR</option>
+                        <option value="PT">PT</option>
+                        <option value="PRP">PRP</option>
+                        <option value="GOUJON">GOUJON</option>
+                        <option value="RMAG">RMAG</option>
+                        <option value="EZ1">EZ1</option>
+                        <option value="USINAGE">USINAGE</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="nomOutil">Nom d'Outil :</label>
+                    <select id="nomOutil" name="nomOutil" required>
+                        <option value="">Sélectionnez un outil</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="equipe">Équipe :</label>
+                    <select id="equipe" name="equipe" required>
+                        <option value="">Sélectionnez une équipe</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="technicien">Technicien :</label>
+                    <select id="technicien" name="technicien" required>
+                        <option value="">Sélectionnez un technicien</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tempsArret">Temps d'arrêt (en minutes) :</label>
+                    <input type="number" id="tempsArret" name="tempsArret" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="typeProbleme">Type de problème :</label>
+                    <select id="typeProbleme" name="typeProbleme" required>
+                        <option value="">Sélectionnez un type</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="probleme">Description du problème :</label>
+                    <textarea id="probleme" name="probleme" rows="4" required></textarea>
+                </div>
+                <button type="submit" class="btn">Enregistrer les données</button>
+            </form>
+        </div>
+
+        <div class="maintenance-part">
+            <h3>Enregistrements de Suivi</h3>
+            <input type="text" id="searchFilter" onkeyup="filterTable()" placeholder="Rechercher...">
+            <div style="overflow-x:auto;">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>N° Classement</th>
+                            <th>Date</th>
+                            <th>ZAP</th>
+                            <th>Nom d'Outil</th>
+                            <th>Équipe</th>
+                            <th>Technicien</th>
+                            <th>Temps d'arrêt</th>
+                            <th>Type de Problème</th>
+                            <th>Problème</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="maintenance-part">
+            <h3>Graphique des Temps d'Arrêt</h3>
+            <canvas id="downtimeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div id="settings-page" class="container hidden">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <button id="backFromSettingsBtn" class="btn btn-secondary" style="width: auto;">Retour</button>
+        <h2 style="margin: 0;">Paramètres</h2>
+        <div style="width: 100px;"></div>
+    </div>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part">
+            <h4>Gérer les Techniciens et leurs ZAP</h4>
+            <form id="technicianForm">
+                <div class="form-group">
+                    <label for="newTechnicianName">Nom du Technicien :</label>
+                    <input type="text" id="newTechnicianName" name="newTechnicianName" required>
+                </div>
+                <div class="form-group">
+                    <label for="newTechnicianZap">ZAP :</label>
+                    <select id="newTechnicianZap" name="newTechnicianZap" required>
+                        <option value="">Sélectionnez une ZAP</option>
+                        <option value="RMAG">RMAG</option>
+                        <option value="EZ1">EZ1</option>
+                        <option value="USINAGE">USINAGE</option>
+                        <option value="PRP">PRP</option>
+                        <option value="GOUJON">GOUJON</option>
+                        <option value="SR">SR</option>
+                        <option value="PT">PT</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Ajouter le Technicien</button>
+            </form>
+            <div class="table-container">
+                <h5>Liste des Techniciens</h5>
+                <table id="technicianTable">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>ZAP</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="maintenance-part">
+            <h4>Gérer les Types de Problèmes</h4>
+            <form id="problemTypeForm">
+                <div class="form-group">
+                    <label for="newProblemType">Nom du Type de Problème :</label>
+                    <input type="text" id="newProblemType" name="newProblemType" required>
+                </div>
+                <button type="submit" class="btn">Ajouter un Type de Problème</button>
+            </form>
+            <div class="table-container">
+                <h5>Liste des Types de Problèmes</h5>
+                <table id="problemTypeTable">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="add-tools-page" class="container hidden">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <button id="backFromToolsBtn" class="btn btn-secondary" style="width: auto;">Retour</button>
+        <h2 style="margin: 0;">Ajouter les Outils</h2>
+        <div style="width: 100px;"></div>
+    </div>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part">
+            <h4>Ajouter un outil</h4>
+            <form id="toolForm">
+                <div class="form-group">
+                    <label for="newToolName">Nom de l'outil :</label>
+                    <input type="text" id="newToolName" name="newToolName" required>
+                </div>
+                <div class="form-group">
+                    <label for="newToolZap">ZAP :</label>
+                    <select id="newToolZap" name="newToolZap" required>
+                        <option value="">Sélectionnez une ZAP</option>
+                        <option value="SR">SR</option>
+                        <option value="PT">PT</option>
+                        <option value="PRP">PRP</option>
+                        <option value="GOUJON">GOUJON</option>
+                        <option value="RMAG">RMAG</option>
+                        <option value="EZ1">EZ1</option>
+                        <option value="USINAGE">USINAGE</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Ajouter l'outil</button>
+            </form>
+        </div>
+        <div class="maintenance-part">
+            <h5>Liste des Outils</h5>
+            <table id="toolTable">
+                <thead>
+                    <tr>
+                        <th>Nom d'outil</th>
+                        <th>ZAP</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="user-page" class="container hidden">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <button id="backFromUserBtn" class="btn btn-secondary" style="width: auto;">Retour</button>
+        <h2 style="margin: 0;">Gestion des Utilisateurs</h2>
+        <div style="width: 100px;"></div>
+    </div>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part">
+            <h4>Ajouter un utilisateur</h4>
+            <form id="userForm">
+                <div class="form-group">
+                    <label for="newUsername">Nom d'utilisateur :</label>
+                    <input type="text" id="newUsername" name="newUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="newUserPassword">Mot de passe :</label>
+                    <input type="password" id="newUserPassword" name="newUserPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="newCanAccessSettings">Accès aux paramètres :</label>
+                    <input type="checkbox" id="newCanAccessSettings" name="newCanAccessSettings">
+                </div>
+                <button type="submit" class="btn">Ajouter l'utilisateur</button>
+            </form>
+        </div>
+        <div class="maintenance-part">
+            <h5>Liste des Utilisateurs</h5>
+            <table id="userTable">
+                <thead>
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>Mot de passe</th>
+                        <th>Accès Paramètres</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<div id="info-page" class="container hidden">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <button id="backFromInfoBtn" class="btn btn-secondary" style="width: auto;">Retour</button>
+        <h2 style="margin: 0;">Ajouter les informations</h2>
+        <div style="width: 100px;"></div>
+    </div>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part">
+            <h4>Saisir les informations du Service Outillage</h4>
+            <form id="infoForm">
+                <div class="form-group">
+                    <label for="completeName">Nom Complet :</label>
+                    <input type="text" id="completeName" name="completeName" required>
+                </div>
+                <div class="form-group">
+                    <label for="matricule">Matricule :</label>
+                    <input type="text" id="matricule" name="matricule" required>
+                </div>
+                <div class="form-group">
+                    <label for="phoneNumber">Numéro de Téléphone :</label>
+                    <input type="tel" id="phoneNumber" name="phoneNumber" required>
+                </div>
+                <div class="form-group">
+                    <label for="pickupPoint">Point de Ramassage :</label>
+                    <input type="text" id="pickupPoint" name="pickupPoint" required>
+                </div>
+                <button type="submit" class="btn">Enregistrer les informations</button>
+            </form>
+        </div>
+        <div class="maintenance-part">
+            <h5>Liste des Informations du Service Outillage</h5>
+            <table id="infoTable">
+                <thead>
+                    <tr>
+                        <th>Nom Complet</th>
+                        <th>Matricule</th>
+                        <th>Numéro de Téléphone</th>
+                        <th>Point de Ramassage</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="consigne-page" class="container hidden">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+        <button id="backFromConsigneBtn" class="btn btn-secondary" style="width: auto;">Retour</button>
+        <h2 style="margin: 0;">Consignes (Webchat)</h2>
+        <div style="width: 100px;"></div>
+    </div>
+    
+    <div class="maintenance-layout">
+        <div class="maintenance-part">
+            <h4>Discussion en Direct</h4>
+            <div class="chat-container" id="chatContainer">
+                </div>
+            <form id="chatForm">
+                <div class="form-group" style="display: flex; gap: 10px;">
+                    <input type="text" id="chatMessage" placeholder="Écrire un message..." required style="flex: 1;">
+                    <button type="submit" class="btn" style="width: auto;">Envoyer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    // Données stockées en mémoire (non persistantes)
+    let toolsByZap = {
+        'PRP': ['MG0002', 'MG0003', 'MG0004', 'MG0005', 'MG0006', 'MG0007', 'MP0003', 'MPT0001', 'MS0005', 'MS0006', 'MS0008', 'MS0009', 'MS0010', 'MS0011', 'MS0012', 'MS0013', 'MS0014', 'MS0015', 'MS0016', 'MS0017', 'MS0018', 'MS0019', 'MS0020', 'MS0021A', 'MS0021B', 'MS0021C', 'MS0022A', 'MS0022B', 'MS0023A', 'MS0023B', 'MS0023C', 'MS0023D', 'MS0024', 'MS0026', 'MS0027', 'MS0028', 'MS0029', 'MS0030', 'MS0031A', 'MS0031B', 'MS0032', 'MS0034', 'MS0035', 'MS0036', 'MS0040', 'MS0043', 'MS0044', 'MS0045', 'MS0046', 'MS0047', 'MS0048', 'MS0049A', 'MS0049B', 'MS0050', 'MS0051', 'MS0052', 'MS0053', 'MS0054', 'MS0055', 'MS0056', 'MS0057', 'MS0058', 'MS0059', 'MS0060', 'MS0061', 'MS0062', 'MS0063', 'MS0065', 'MS0066', 'MS0067', 'MS0068', 'MS0069', 'MS0070', 'MS0071', 'MS0072', 'MS0073', 'MS0074', 'MS0075', 'MS0076', 'MS0078', 'MS0079', 'MS0081', 'MS0082', 'MS0083', 'MS0084', 'MS0085', 'MS0086', 'MS0087', 'MS0088', 'MS0089', 'MS0091', 'MS0092', 'MS0093', 'MS0096', 'MS0097', 'MS0098', 'MS0099', 'MS0100', 'MS0101', 'MS0102', 'MS0103', 'MS0104', 'MS0105', 'MS0106', 'MS0107', 'MS0108', 'MS0109', 'MS0111', 'MS0112', 'MS0113', 'MS0114', 'MS0115', 'MS0116', 'MS0117', 'MS0118', 'MS0119', 'MS0120', 'MS0121', 'MS0122', 'MS0123', 'MS0126', 'MS0127', 'MS0128', 'MS0129', 'MS0130', 'MS0131', 'MS0132', 'MS0133', 'MS0134', 'MS0135', 'MS0136', 'MS0137', 'MS0138', 'MS0139', 'MS0140', 'MS0141', 'MS0142', 'MS0143', 'MS0145', 'MS0147', 'MS0148', 'MS0149A', 'MS0149B', 'MS0150', 'MS0151', 'MS0152', 'MS0153', 'MS0154', 'MS0155', 'MS0156', 'MS0157', 'MS0158', 'MS0160', 'MS0161', 'MS0162', 'MS0164', 'MS0165', 'MS0166', 'MS0167', 'MS0168', 'MS0169', 'MS0170', 'MS0171', 'MS0172', 'MS0173', 'MS0174', 'MS0175', 'MS0177', 'MS0178', 'MS0179', 'MS0180', 'MS0181', 'MS0182', 'MS0187', 'MS0188', 'MS0189', 'MS0190', 'MS0196', 'MS0197', 'MS0198', 'MS0199', 'MS0200', 'MS0201', 'MS0202', 'MS0203', 'MS0204', 'MS0205', 'MS0206', 'MS0207', 'MS0208', 'MS0209', 'MS0210', 'MS0211', 'MS0212', 'MS0214', 'MS0215', 'MS0217', 'MS0219', 'MS0220', 'MSR1121', 'MV0002', 'MV0003', 'MV0004', 'MV0009', 'MV0010', 'MV0011', 'MV0012', 'MV0013', 'MV0014', 'MV0015', 'MV0019', 'MV0020', 'MV0021', 'MV0024', 'MV0028', 'MV0040', 'MV0043'],
+        'SR': ['MS0003', 'MS0007', 'MS0025', 'MS0033', 'MS0037', 'MS0038', 'MS0039', 'MS0041', 'MS0042', 'MS0064', 'MS0077', 'MS0080', 'MS0090', 'MS0110', 'MS0124', 'MS0125', 'MS0146', 'MS0159', 'MS0163', 'MS0176', 'MS0184', 'MS0186', 'MS0191', 'MS0192', 'MS0193', 'MS0194B', 'MS0194A', 'MS0195', 'MS0213', 'MS0216', 'MSR1122', 'MSR1123', 'MSR1124', 'MSR1125', 'MSR1126', 'MSR1127', 'MSR1128', 'MSR1129', 'MSR1130', 'MSR1131', 'MSR1132', 'MSR1133', 'MSR1134', 'MSR1137', 'MSR1138', 'MSR1139', 'MSR1140', 'MSR1141', 'MSR1142', 'MSR1143', 'MSR1144', 'MSR1145', 'MSR1146', 'MSR1147', 'MSR1148', 'MSR1149', 'MSR1150', 'MSR1151', 'MSR1152', 'MSR1153', 'MSR1154', 'MSR1155', 'MSR1156', 'MSR1157', 'MSR1158', 'MSR1159', 'MSR1160', 'MSR1161', 'MSR1165', 'MSR1166', 'MSR1167', 'MSR1168', 'MSR1169', 'MSR1170', 'MSR1171', 'MSR1172', 'MSR1173', 'MSR1174', 'MSR1175', 'MSR1176', 'MSR1177', 'MSR1178', 'MSR1179', 'MSR1180', 'MSR1181', 'MSR1182', 'MSR1183', 'MSR1184', 'MSR1185', 'MSR1186', 'MU0001A', 'MV0022', 'MV0023', 'MV0025A', 'MV0025B', 'MV0026', 'MV0038'],
+        'PT': ['MPT0002', 'MPT0003', 'MPT0004', 'MPT0005', 'MPT0006', 'MPT0007', 'MPT0008', 'MPT0009', 'MPT0010', 'MPT0011', 'MPT0012', 'MPT0013', 'MPT0014', 'MPT0015', 'MPT0016', 'MPT0017', 'MPT0018', 'MS0002', 'MS0218'],
+        'RMAG': ['MM0002B', 'MM0003A', 'MM0004B', 'MM0005A', 'MM0006B', 'MM0007A', 'MM0008B', 'MM0009A', 'MM0010B', 'MM0011A', 'MM0012B', 'MM0013A', 'MM0014B', 'MM0015A', 'MM0016B', 'MM0017A', 'MM0018B', 'MM0019A', 'MM0020B', 'MM0021A', 'MM0022B', 'MM0023A', 'MM0024B', 'MM0025A', 'MM0026B', 'MM0027A', 'MM0028B', 'MM0029A', 'MM0030B', 'MM0031A', 'MM0032B', 'MM0033A', 'MM0034B', 'MM0035A', 'MM0036B', 'MM0037A', 'MM0038B', 'MM0039A', 'MM0040B', 'MM0041A', 'MM0042B', 'MM0043A', 'MM0044B', 'MM0045A', 'MM0046B', 'MM0047A', 'MM0048B', 'MM0049A', 'MM0050B', 'MM0051A', 'MM0052B', 'MM0053A', 'MM0088B', 'MP0002', 'MS0094A', 'MS0094B', 'MS0095', 'MS0144', 'MS0183', 'MS0185', 'MU0001B', 'MV0001', 'MV0039', 'MV0041', 'MV0042', 'MM0095A', 'MM0096B', 'MM0097A', 'MM0091A'],
+        'EZ1': ['MG0012', 'MM0054B', 'MM0055A', 'MM0056B', 'MM0057A', 'MM0058B', 'MM0059A', 'MM0060B', 'MM0061A', 'MM0062B', 'MM0063A', 'MM0064B', 'MM0065A', 'MM0079A', 'MM0080B', 'MM0081A', 'MM0082B', 'MM0083A', 'MM0084B', 'MM0085A', 'MM0087A', 'MV0037'],
+        'GOUJON': ['MG0008', 'MG0009', 'MG0010', 'MG0011', 'MG0013', 'MM0001A'],
+        'USINAGE': ['MU0001A', 'MU0002B']
+    };
+    let techniciansByZap = {
+        'RMAG': ['Y.CHARQUU', 'B.ALLAM', 'H.TABOUHOUT', 'T.HASBA', 'Y.RAFA', 'Z.AIT LANSOUKHT', 'I. BENTALEB'],
+        'EZ1': ['Y.CHARQUU', 'B.ALLAM', 'H.TABOUHOUT', 'T.HASBA', 'Y.RAFA', 'Z.AIT LANSOUKHT', 'I. BENTALEB'],
+        'USINAGE': ['Y.CHARQUU', 'B.ALLAM', 'H.TABOUHOUT', 'T.HASBA', 'Y.RAFA', 'Z.AIT LANSOUKHT', 'I. BENTALEB'],
+        'PRP': ['M.HACHEIT', 'Y.HADDADI', 'A.CHAHID', 'R.EL BAROUDI', 'S.OUHANNOU'],
+        'GOUJON': ['M.HACHEIT', 'Y.HADDADI', 'A.CHAHID', 'R.EL BAROUDI', 'S.OUHANNOU'],
+        'SR': ['Y.OUABBOU', 'Y.BOUCHOU', 'A.ERRICHI', 'A.BOUANANI', 'R.BENHYA', 'M.AIT LAHSOUF'],
+        'PT': ['Y.OUABBOU', 'Y.BOUCHOU', 'A.ERRICHI', 'A.BOUANANI', 'R.BENHYA', 'M.AIT LAHSOUF']
+    };
+    let problemTypes = ['CUR', 'MAP', 'MAGASINIER', 'ÉTANCHÉITÉ'];
+    let records = [];
+    let users = [{username: '4074', password: '1234', canAccessSettings: true}];
+    let infoRecords = [];
+    let chatMessages = [];
+    
+    // Variables pour le graphique
+    let downtimeChart;
+
+    // Éléments DOM
+    const loginPage = document.getElementById('login-page');
+    const suiviPage = document.getElementById('suivi-page');
+    const settingsPage = document.getElementById('settings-page');
+    const addToolsPage = document.getElementById('add-tools-page');
+    const userPage = document.getElementById('user-page');
+    const infoPage = document.getElementById('info-page');
+    const consignePage = document.getElementById('consigne-page');
+    const commonHeader = document.getElementById('common-header');
+    const loggedInUserSpan = document.getElementById('loggedInUser');
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const addToolsBtn = document.getElementById('addToolsBtn');
+    const userBtn = document.getElementById('userBtn');
+    const addInfoBtn = document.getElementById('addInfoBtn');
+    const consigneBtn = document.getElementById('consigneBtn');
+
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const zapSelect = document.getElementById('zap');
+    const nomOutilSelect = document.getElementById('nomOutil');
+    const equipeSelect = document.getElementById('equipe');
+    const technicianSelect = document.getElementById('technicien');
+    const problemTypeSelect = document.getElementById('typeProbleme');
+    const dataTableBody = document.querySelector('#dataTable tbody');
+    const toolTableBody = document.querySelector('#toolTable tbody');
+    const technicianTableBody = document.querySelector('#technicianTable tbody');
+    const problemTypeTableBody = document.querySelector('#problemTypeTable tbody');
+    const userTableBody = document.querySelector('#userTable tbody');
+    const infoTableBody = document.querySelector('#infoTable tbody');
+    const chatContainer = document.getElementById('chatContainer');
+    const chatForm = document.getElementById('chatForm');
+    const chatMessageInput = document.getElementById('chatMessage');
+
+    let currentUser = null;
+
+    // Afficher la date et l'heure en haut de la page
+    function updateDateTime() {
+        const now = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        const formattedDate = now.toLocaleDateString('fr-FR', options);
+        document.getElementById('current-datetime').textContent = formattedDate;
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // Navigation et authentification
+    document.getElementById('loginForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const user = users.find(u => u.username === username && u.password === password);
+        
+        if (user) {
+            currentUser = user;
+            loggedInUserSpan.textContent = `Utilisateur: ${currentUser.username}`;
+            loginPage.classList.add('hidden');
+            suiviPage.classList.remove('hidden');
+            commonHeader.style.display = 'block';
+            updateUIForUserPermissions();
+            updateToolDropdown();
+            updateTechnicianDropdown();
+            updateProblemTypeDropdown();
+            renderRecordsTable();
+            updateChart();
+        } else {
+            loginError.textContent = 'Nom d\'utilisateur ou mot de passe incorrect.';
+        }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        currentUser = null;
+        suiviPage.classList.add('hidden');
+        settingsPage.classList.add('hidden');
+        addToolsPage.classList.add('hidden');
+        userPage.classList.add('hidden');
+        infoPage.classList.add('hidden');
+        consignePage.classList.add('hidden');
+        loginPage.classList.remove('hidden');
+        document.getElementById('loginForm').reset();
+        loginError.textContent = '';
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+        suiviPage.classList.add('hidden');
+        settingsPage.classList.remove('hidden');
+        renderTechnicianTable();
+        renderProblemTypeTable();
+    });
+
+    document.getElementById('addToolsBtn').addEventListener('click', () => {
+        suiviPage.classList.add('hidden');
+        addToolsPage.classList.remove('hidden');
+        renderToolTable();
+    });
+
+    document.getElementById('userBtn').addEventListener('click', () => {
+        suiviPage.classList.add('hidden');
+        userPage.classList.remove('hidden');
+        renderUserTable();
+    });
+    
+    document.getElementById('addInfoBtn').addEventListener('click', () => {
+        suiviPage.classList.add('hidden');
+        infoPage.classList.remove('hidden');
+        renderInfoTable();
+    });
+
+    document.getElementById('consigneBtn').addEventListener('click', () => {
+        suiviPage.classList.add('hidden');
+        consignePage.classList.remove('hidden');
+        renderChatMessages();
+    });
+    
+    document.getElementById('backFromSettingsBtn').addEventListener('click', () => {
+        settingsPage.classList.add('hidden');
+        suiviPage.classList.remove('hidden');
+        updateTechnicianDropdown();
+        updateProblemTypeDropdown();
+        renderRecordsTable();
+        updateChart();
+    });
+    
+    document.getElementById('backFromToolsBtn').addEventListener('click', () => {
+        addToolsPage.classList.add('hidden');
+        suiviPage.classList.remove('hidden');
+        updateToolDropdown();
+        renderRecordsTable();
+        updateChart();
+    });
+
+    document.getElementById('backFromUserBtn').addEventListener('click', () => {
+        userPage.classList.add('hidden');
+        suiviPage.classList.remove('hidden');
+    });
+
+    document.getElementById('backFromInfoBtn').addEventListener('click', () => {
+        infoPage.classList.add('hidden');
+        suiviPage.classList.remove('hidden');
+    });
+
+    document.getElementById('backFromConsigneBtn').addEventListener('click', () => {
+        consignePage.classList.add('hidden');
+        suiviPage.classList.remove('hidden');
+    });
+
+    // Gestion des permissions
+    function updateUIForUserPermissions() {
+        if (currentUser && currentUser.canAccessSettings) {
+            settingsBtn.style.display = 'block';
+            userBtn.style.display = 'block';
+            addInfoBtn.style.display = 'block';
+        } else {
+            settingsBtn.style.display = 'none';
+            userBtn.style.display = 'none';
+            addInfoBtn.style.display = 'none';
+        }
+    }
+
+    // Gestion des Outils
+    function updateToolDropdown() {
+        const selectedZap = zapSelect.value;
+        nomOutilSelect.innerHTML = '<option value="">Sélectionnez un outil</option>';
+        if (selectedZap && toolsByZap[selectedZap]) {
+            toolsByZap[selectedZap].forEach(tool => {
+                const option = document.createElement('option');
+                option.value = tool;
+                option.textContent = tool;
+                nomOutilSelect.appendChild(option);
+            });
+        }
+    }
+
+    function renderToolTable() {
+        toolTableBody.innerHTML = '';
+        for (const zap in toolsByZap) {
+            toolsByZap[zap].forEach(tool => {
+                const row = toolTableBody.insertRow();
+                row.dataset.name = tool;
+                row.dataset.zap = zap;
+                row.insertCell(0).textContent = tool;
+                row.insertCell(1).textContent = zap;
+                const actionsCell = row.insertCell(2);
+                actionsCell.classList.add('action-buttons');
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Modifier';
+                editBtn.className = 'btn btn-warning';
+                editBtn.onclick = () => editTool(tool, zap);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Supprimer';
+                deleteBtn.className = 'btn btn-danger';
+                deleteBtn.onclick = () => deleteTool(tool, zap);
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+            });
+        }
+    }
+
+    function editTool(name, zap) {
+        const newName = prompt(`Entrez le nouveau nom pour l'outil ${name}:`);
+        if (newName) {
+            toolsByZap[zap] = toolsByZap[zap].filter(t => t !== name);
+            toolsByZap[zap].push(newName);
+            renderToolTable();
+            updateToolDropdown();
+        }
+    }
+
+    function deleteTool(name, zap) {
+        if (confirm(`Êtes-vous sûr de vouloir supprimer l'outil ${name} de la ZAP ${zap} ?`)) {
+            toolsByZap[zap] = toolsByZap[zap].filter(t => t !== name);
+            renderToolTable();
+            updateToolDropdown();
+        }
+    }
+
+    document.getElementById('toolForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const name = document.getElementById('newToolName').value;
+        const zap = document.getElementById('newToolZap').value;
+        if (name && zap) {
+            if (!toolsByZap[zap]) {
+                toolsByZap[zap] = [];
+            }
+            if (!toolsByZap[zap].includes(name)) {
+                toolsByZap[zap].push(name);
+                this.reset();
+                renderToolTable();
+                updateToolDropdown();
+            } else {
+                alert('Cet outil existe déjà dans cette ZAP.');
+            }
+        }
+    });
+    
+    zapSelect.addEventListener('change', updateToolDropdown);
+    zapSelect.addEventListener('change', updateTechnicianDropdown);
+
+    // Gestion des Techniciens (dropdown et tableau)
+    function updateTechnicianDropdown() {
+        const selectedZap = zapSelect.value;
+        technicianSelect.innerHTML = '<option value="">Sélectionnez un technicien</option>';
+        if (selectedZap && techniciansByZap[selectedZap]) {
+            techniciansByZap[selectedZap].forEach(technician => {
+                const option = document.createElement('option');
+                option.value = technician;
+                option.textContent = technician;
+                technicianSelect.appendChild(option);
+            });
+        }
+    }
+
+    function renderTechnicianTable() {
+        technicianTableBody.innerHTML = '';
+        for (const zap in techniciansByZap) {
+            techniciansByZap[zap].forEach(technician => {
+                const row = technicianTableBody.insertRow();
+                row.dataset.name = technician;
+                row.dataset.zap = zap;
+                row.insertCell(0).textContent = technician;
+                row.insertCell(1).textContent = zap;
+                const actionsCell = row.insertCell(2);
+                actionsCell.classList.add('action-buttons');
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Modifier';
+                editBtn.className = 'btn btn-warning';
+                editBtn.onclick = () => editTechnician(technician, zap);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Supprimer';
+                deleteBtn.className = 'btn btn-danger';
+                deleteBtn.onclick = () => deleteTechnician(technician, zap);
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+            });
+        }
+    }
+    
+    function editTechnician(name, zap) {
+        const newName = prompt(`Entrez le nouveau nom pour le technicien ${name}:`);
+        if (newName) {
+            techniciansByZap[zap] = techniciansByZap[zap].filter(t => t !== name);
+            techniciansByZap[zap].push(newName);
+            renderTechnicianTable();
+            updateTechnicianDropdown();
+        }
+    }
+
+    function deleteTechnician(name, zap) {
+        if (confirm(`Êtes-vous sûr de vouloir supprimer le technicien ${name} de la ZAP ${zap} ?`)) {
+            techniciansByZap[zap] = techniciansByZap[zap].filter(t => t !== name);
+            renderTechnicianTable();
+            updateTechnicianDropdown();
+        }
+    }
+
+    document.getElementById('technicianForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const name = document.getElementById('newTechnicianName').value;
+        const zap = document.getElementById('newTechnicianZap').value;
+        if (name && zap) {
+            if (!techniciansByZap[zap]) {
+                techniciansByZap[zap] = [];
+            }
+            if (!techniciansByZap[zap].includes(name)) {
+                techniciansByZap[zap].push(name);
+                this.reset();
+                renderTechnicianTable();
+                updateTechnicianDropdown();
+            } else {
+                alert('Ce technicien existe déjà dans cette ZAP.');
+            }
+        }
+    });
+
+    // Gestion des Types de Problèmes (dropdown et tableau)
+    function updateProblemTypeDropdown() {
+        problemTypeSelect.innerHTML = '<option value="">Sélectionnez un type</option>';
+        problemTypes.forEach(type => {
+            const option = document.createElement('option');
+            option.value = type;
+            option.textContent = type;
+            problemTypeSelect.appendChild(option);
+        });
+    }
+
+    function renderProblemTypeTable() {
+        problemTypeTableBody.innerHTML = '';
+        problemTypes.forEach((type, index) => {
+            const row = problemTypeTableBody.insertRow();
+            row.dataset.name = type;
+            row.insertCell(0).textContent = type;
+            const actionsCell = row.insertCell(1);
+            actionsCell.classList.add('action-buttons');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Modifier';
+            editBtn.className = 'btn btn-warning';
+            editBtn.onclick = () => editProblemType(type, index);
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Supprimer';
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.onclick = () => deleteProblemType(index);
+            actionsCell.appendChild(editBtn);
+            actionsCell.appendChild(deleteBtn);
+        });
+    }
+
+    function editProblemType(name, index) {
+        const newName = prompt(`Entrez le nouveau nom pour le type de problème ${name}:`, name);
+        if (newName && !problemTypes.includes(newName)) {
+            problemTypes[index] = newName;
+            renderProblemTypeTable();
+            updateProblemTypeDropdown();
+        } else if (newName) {
+            alert('Ce type de problème existe déjà.');
+        }
+    }
+
+    function deleteProblemType(index) {
+        if (confirm(`Êtes-vous sûr de vouloir supprimer le type de problème "${problemTypes[index]}" ?`)) {
+            problemTypes.splice(index, 1);
+            renderProblemTypeTable();
+            updateProblemTypeDropdown();
+        }
+    }
+
+    document.getElementById('problemTypeForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const newType = document.getElementById('newProblemType').value;
+        if (newType && !problemTypes.includes(newType)) {
+            problemTypes.push(newType);
+            this.reset();
+            renderProblemTypeTable();
+            updateProblemTypeDropdown();
+        } else {
+            alert('Ce type de problème existe déjà ou le champ est vide.');
+        }
+    });
+
+    // Gestion des Utilisateurs
+    function renderUserTable() {
+        userTableBody.innerHTML = '';
+        users.forEach((user, index) => {
+            const row = userTableBody.insertRow();
+            row.dataset.index = index;
+            row.insertCell(0).textContent = user.username;
+            row.insertCell(1).textContent = user.password;
+            row.insertCell(2).textContent = user.canAccessSettings ? 'Oui' : 'Non';
+            const actionsCell = row.insertCell(3);
+            actionsCell.classList.add('action-buttons');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Modifier';
+            editBtn.className = 'btn btn-warning';
+            editBtn.onclick = () => editUser(index);
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Supprimer';
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.onclick = () => deleteUser(index);
+            actionsCell.appendChild(editBtn);
+            actionsCell.appendChild(deleteBtn);
+        });
+    }
+
+    function editUser(index) {
+        const user = users[index];
+        const newUsername = prompt(`Entrez le nouveau nom d'utilisateur pour ${user.username}:`, user.username);
+        if (newUsername) {
+            user.username = newUsername;
+            const newPassword = prompt(`Entrez le nouveau mot de passe pour ${user.username}:`);
+            if (newPassword) {
+                user.password = newPassword;
+            }
+            const canAccess = confirm(`L'utilisateur peut-il accéder aux paramètres ? Ok pour Oui, Annuler pour Non. Actuellement: ${user.canAccessSettings ? 'Oui' : 'Non'}`);
+            user.canAccessSettings = canAccess;
+            renderUserTable();
+        }
+    }
+
+    function deleteUser(index) {
+        if (users.length === 1) {
+            alert('Impossible de supprimer le dernier utilisateur.');
+            return;
+        }
+        if (confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
+            users.splice(index, 1);
+            renderUserTable();
+        }
+    }
+
+    document.getElementById('userForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const newUsername = document.getElementById('newUsername').value;
+        const newUserPassword = document.getElementById('newUserPassword').value;
+        const newCanAccessSettings = document.getElementById('newCanAccessSettings').checked;
+        const userExists = users.some(u => u.username === newUsername);
+        
+        if (userExists) {
+            alert('Ce nom d\'utilisateur existe déjà.');
+        } else {
+            users.push({username: newUsername, password: newUserPassword, canAccessSettings: newCanAccessSettings});
+            this.reset();
+            renderUserTable();
+        }
+    });
+    
+    // Gestion des informations de service outillage
+    function renderInfoTable() {
+        infoTableBody.innerHTML = '';
+        infoRecords.forEach((info, index) => {
+            const row = infoTableBody.insertRow();
+            row.dataset.index = index;
+            row.insertCell(0).textContent = info.completeName;
+            row.insertCell(1).textContent = info.matricule;
+            row.insertCell(2).textContent = info.phoneNumber;
+            row.insertCell(3).textContent = info.pickupPoint;
+            const actionsCell = row.insertCell(4);
+            actionsCell.classList.add('action-buttons');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Modifier';
+            editBtn.className = 'btn btn-warning';
+            editBtn.onclick = () => editInfo(index);
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Supprimer';
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.onclick = () => deleteInfo(index);
+            actionsCell.appendChild(editBtn);
+            actionsCell.appendChild(deleteBtn);
+        });
+    }
+    
+    function editInfo(index) {
+        const info = infoRecords[index];
+        const newName = prompt('Nom Complet:', info.completeName);
+        const newMatricule = prompt('Matricule:', info.matricule);
+        const newPhone = prompt('Numéro de Téléphone:', info.phoneNumber);
+        const newPickup = prompt('Point de Ramassage:', info.pickupPoint);
+        
+        if (newName && newMatricule && newPhone && newPickup) {
+            info.completeName = newName;
+            info.matricule = newMatricule;
+            info.phoneNumber = newPhone;
+            info.pickupPoint = newPickup;
+            renderInfoTable();
+        }
+    }
+    
+    function deleteInfo(index) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer cet enregistrement ?')) {
+            infoRecords.splice(index, 1);
+            renderInfoTable();
+        }
+    }
+
+    document.getElementById('infoForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const newInfo = {
+            completeName: document.getElementById('completeName').value,
+            matricule: document.getElementById('matricule').value,
+            phoneNumber: document.getElementById('phoneNumber').value,
+            pickupPoint: document.getElementById('pickupPoint').value,
+        };
+        infoRecords.push(newInfo);
+        this.reset();
+        renderInfoTable();
+    });
+
+    // Gestion du Webchat
+    function renderChatMessages() {
+        chatContainer.innerHTML = '';
+        chatMessages.forEach(msg => {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message';
+            messageDiv.innerHTML = `<span class="message-user">${msg.user}:</span> <span class="message-text">${msg.text}</span>`;
+            chatContainer.appendChild(messageDiv);
+        });
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const messageText = chatMessageInput.value;
+        if (messageText.trim() !== '') {
+            const user = currentUser ? currentUser.username : 'Anonyme';
+            chatMessages.push({ user: user, text: messageText });
+            chatMessageInput.value = '';
+            renderChatMessages();
+        }
+    });
+
+    // Gestion des Enregistrements de Maintenance
+    function renderRecordsTable() {
+        records.sort((a, b) => new Date(a.date) - new Date(b.date));
+        
+        dataTableBody.innerHTML = '';
+        records.forEach((record, index) => {
+            const newRow = dataTableBody.insertRow();
+            newRow.dataset.index = index;
+            
+            newRow.insertCell(0).textContent = record.numeroClassement;
+            newRow.insertCell(1).textContent = record.date;
+            newRow.insertCell(2).textContent = record.zap;
+            newRow.insertCell(3).textContent = record.nomOutil;
+            newRow.insertCell(4).textContent = record.equipe;
+            newRow.insertCell(5).textContent = record.technicien;
+            
+            const tempsArretCell = newRow.insertCell(6);
+            tempsArretCell.textContent = record.tempsArret + ' min';
+            if (record.zap === 'SR' && parseInt(record.tempsArret) > 20) {
+                tempsArretCell.classList.add('downtime-alert');
+            }
+            
+            newRow.insertCell(7).textContent = record.typeProbleme;
+            newRow.insertCell(8).textContent = record.probleme;
+            
+            const actionsCell = newRow.insertCell(9);
+            actionsCell.classList.add('action-buttons');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Modifier';
+            editBtn.className = 'btn btn-warning';
+            editBtn.onclick = () => editRecord(index);
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Supprimer';
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.onclick = () => deleteRecord(index);
+            actionsCell.appendChild(editBtn);
+            actionsCell.appendChild(deleteBtn);
+        });
+    }
+
+    function deleteRecord(index) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer cet enregistrement ?')) {
+            records.splice(index, 1);
+            renderRecordsTable();
+            updateChart();
+        }
+    }
+
+    function editRecord(index) {
+        const record = records[index];
+        document.getElementById('numeroClassement').value = record.numeroClassement;
+        document.getElementById('date').value = record.date;
+        document.getElementById('zap').value = record.zap;
+        updateToolDropdown();
+        document.getElementById('nomOutil').value = record.nomOutil;
+        document.getElementById('equipe').value = record.equipe;
+        updateTechnicianDropdown();
+        document.getElementById('technicien').value = record.technicien;
+        updateProblemTypeDropdown();
+        document.getElementById('typeProbleme').value = record.typeProbleme;
+        document.getElementById('tempsArret').value = parseInt(record.tempsArret);
+        document.getElementById('probleme').value = record.probleme;
+        
+        deleteRecord(index);
+    }
+    
+    document.getElementById('suiviForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const record = {
+            numeroClassement: document.getElementById('numeroClassement').value,
+            date: document.getElementById('date').value,
+            zap: document.getElementById('zap').value,
+            nomOutil: document.getElementById('nomOutil').value,
+            equipe: document.getElementById('equipe').value,
+            technicien: document.getElementById('technicien').value,
+            tempsArret: document.getElementById('tempsArret').value,
+            typeProbleme: document.getElementById('typeProbleme').value,
+            probleme: document.getElementById('probleme').value
+        };
+        records.push(record);
+        this.reset();
+        updateToolDropdown();
+        updateTechnicianDropdown();
+        updateProblemTypeDropdown();
+        renderRecordsTable();
+        updateChart();
+    });
+
+    // Fonctions de filtrage
+    function filterTable() {
+        const input = document.getElementById('searchFilter');
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById('dataTable');
+        const tr = table.getElementsByTagName('tr');
+        for (let i = 1; i < tr.length; i++) {
+            let rowText = tr[i].textContent.toLowerCase();
+            tr[i].style.display = rowText.indexOf(filter) > -1 ? "" : "none";
+        }
+    }
+    
+    // Fonctionnalité de graphique (Chart.js)
+    function createChart() {
+        const ctx = document.getElementById('downtimeChart').getContext('2d');
+        downtimeChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Temps d\'arrêt total par jour (min)',
+                    data: [],
+                    backgroundColor: 'rgba(0, 123, 255, 0.5)',
+                    borderColor: 'rgba(0, 123, 255, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Temps d\'arrêt (minutes)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateChart() {
+        if (!downtimeChart) {
+            createChart();
+        }
+        
+        const downtimeByDate = {};
+        records.forEach(record => {
+            const date = record.date;
+            const downtime = parseInt(record.tempsArret);
+            if (!downtimeByDate[date]) {
+                downtimeByDate[date] = 0;
+            }
+            downtimeByDate[date] += downtime;
+        });
+        
+        const dates = Object.keys(downtimeByDate).sort();
+        const downtimes = dates.map(date => downtimeByDate[date]);
+        
+        downtimeChart.data.labels = dates;
+        downtimeChart.data.datasets[0].data = downtimes;
+        downtimeChart.update();
+    }
+
+    // Initialisation
+    window.onload = function() {
+        updateToolDropdown();
+        updateTechnicianDropdown();
+        updateProblemTypeDropdown();
+        updateUIForUserPermissions();
+        updateDateTime();
+    };
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
